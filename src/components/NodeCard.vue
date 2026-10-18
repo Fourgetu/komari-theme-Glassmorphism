@@ -442,7 +442,7 @@ function hasRegion(region: string | null | undefined): boolean {
         <!-- 每条探测线路独立展示延迟和丢包 -->
         <div
           data-node-ping-tasks
-          class="grid h-24 min-w-0 shrink-0 grid-rows-[repeat(4,18px)] content-start gap-y-1 rounded-lg bg-slate-500/5 px-2 py-1.5"
+          class="grid h-24 min-w-0 shrink-0 grid-rows-[repeat(4,21px)] content-start gap-y-0.5 rounded-lg bg-slate-500/5 px-2 py-[3px]"
           :class="!props.node.online ? 'blur-xs opacity-50' : ''"
         >
           <button
@@ -450,7 +450,7 @@ function hasRegion(region: string | null | undefined): boolean {
             :key="task.id"
             type="button"
             :data-ping-task-id="task.id"
-            class="group/panel grid h-[18px] min-w-0 w-full grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[11px_6px] items-center gap-x-2 gap-y-px rounded text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-ring"
+            class="group/panel grid h-[21px] min-w-0 w-full grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[11px_9px] items-center gap-x-2 gap-y-px rounded text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-ring"
             :aria-label="`${props.node.name} ${task.name} 延迟 ${task.latencyDisplay} 丢包 ${task.lossDisplay}，打开监测`"
             @keydown.stop
             @click.stop="emit('pingClick')"
@@ -459,7 +459,7 @@ function hasRegion(region: string | null | undefined): boolean {
             <span
               v-for="metric in (['latency', 'loss'] as const)"
               :key="metric"
-              class="row-span-2 row-start-1 grid min-w-0 grid-rows-[11px_6px] gap-y-px"
+              class="row-span-2 row-start-1 grid min-w-0 grid-rows-[11px_9px] gap-y-px"
               :class="metric === 'latency' ? 'col-start-2' : 'col-start-3'"
             >
               <span class="text-center font-medium tabular-nums" :title="metric === 'latency' ? '平均延迟' : '平均丢包率'">

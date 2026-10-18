@@ -142,7 +142,8 @@ export async function loadPingMetricStats(params: PingMetricStatsParams): Promis
   )
 }
 
-const publicPingTasksCache = new SharedCache<PingTaskInfo[]>({ maxSize: 1, ttl: 60_000 })
+// Expire before the next 60-second node refresh so assignment changes are reloaded.
+const publicPingTasksCache = new SharedCache<PingTaskInfo[]>({ maxSize: 1, ttl: 30_000 })
 
 export async function loadPublicPingTasks(): Promise<PingTaskInfo[]> {
   const cached = publicPingTasksCache.get('tasks')

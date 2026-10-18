@@ -620,4 +620,11 @@
 ## 2026-10-10 v3.3.10 uniform compact Ping rows (M4)
 
 - Implemented: fixed 96px card Ping panel for up to four 18px rows with 4px gaps. Empty slots remain blank. Task labels align to the centre of both history bars using shared grid rows. Values and detail access are preserved.
-- Validation: lint, production build and all 17 browser regressions passed, including mixed 0/2/3/4/5-task fixtures for equal card heights, four-row limit and label/bar centre alignment on desktop/light and mobile/dark. Updated the four affected home screenshot baselines and visually inspected the four-line cards. Next: publish v3.3.10 to the existing authorized repository and verify the release asset.
+- Validation: lint, production build and all 17 browser regressions passed, including mixed 0/2/3/4/5-task fixtures for equal card heights, four-row limit and label/bar centre alignment on desktop/light and mobile/dark. Updated the four affected home screenshot baselines and visually inspected the four-line cards.
+- Published: commit bcc8851bf974c2f17ffc10721903dcea89ef1e89, latest stable Release v3.3.10. Code Quality run 38055189659 passed. Push workflows again did not start, so publication and the cloud check were triggered manually. Anonymous release download matched local ZIP and GitHub digest: bc57a598b66097e350333d77f7734f3f17814b51a63a33ef9c6eeafe92ca3059 (7,597,350 bytes). Manifest, tag target and package layout verified. Final publication notes remain local.
+
+## 2026-10-18 v3.3.11 inactive task filtering and thicker bars
+
+- Root cause: task IDs were derived from historical samples without checking current task clients. Verified official Komari public task endpoint exposes clients; default_on only applies to newly added clients.
+- Implemented: authoritative metadata filters removed/unassigned tasks, empty list hides all, missing metadata retains historical compatibility, transient failures retain prior assignments. Metadata cache expires before the next node refresh. Bars increase from 6px to 9px within the same 96px four-row panel.
+- Validation: lint, type-check/build and all 17 browser regressions passed. Metric and legacy fixtures retain old history while disabling, deleting, failing metadata lookup, clearing and restoring assignments; other nodes stay unaffected. Bar height is 9px, labels remain aligned and all task counts retain the 96px panel. Desktop/light and mobile/dark screenshots visually inspected. Next: publish and verify v3.3.11.

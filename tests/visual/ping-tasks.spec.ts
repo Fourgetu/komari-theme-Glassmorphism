@@ -13,6 +13,8 @@ for (const source of ['metric', 'legacy'] as const) {
       { id: 50, name: '额外线路', interval: 60, loss: 0 },
     ]
     let refreshed = false
+    let assignmentPhase: 'initial' | 'disabled' | 'deleted' | 'empty' | 'restored' = 'initial'
+    let taskLookupFails = false
     const latency = (id: number) => id === 30 ? (refreshed ? 88 : 166) : 170
     const lost = (id: number, index: number) => id === 20 || (id === 30 && index === 59)
     const time = (index: number) => new Date(Date.parse('2026-07-25T12:00:00Z') - (59 - index) * 60_000).toISOString()
@@ -23,7 +25,23 @@ for (const source of ['metric', 'legacy'] as const) {
       const nodeTasks = tasks.slice(0, taskCount)
       let result: unknown
       if (request.method === 'public:getPublicPingTasks') {
-        result = tasks
+        if (taskLookupFails) {
+          await route.fulfill({ json: { jsonrpc: '2.0', id: request.id, error: { code: 401, message: 'Task metadata unavailable' } } })
+          return
+        }
+        result = assignmentPhase === 'empty'
+          ? []
+          : tasks.filter(task => assignmentPhase !== 'deleted' || task.id !== 20).map(task => ({
+              ...task,
+              // default_on only affects newly registered nodes, not this assignment.
+              default_on: true,
+              clients: assignmentPhase === 'deleted' && task.id === 10
+                ? null
+                : Array.from({ length: 12 }, (_, nodeIndex) => nodeIndex + 1)
+                    .filter(nodeIndex => tasks.indexOf(task) < ([3, 2, 4, 5, 0][nodeIndex - 1] ?? 3))
+                    .filter(nodeIndex => !(['disabled', 'deleted'].includes(assignmentPhase) && nodeIndex === 1 && task.id === 30))
+                    .map(nodeIndex => `00000000-0000-4000-8000-${String(nodeIndex).padStart(12, '0')}`),
+            }))
       }
       else if (request.method === 'public:getPingMetricStats') {
         result = { stats: source === 'legacy'
@@ -111,6 +129,7 @@ for (const source of ['metric', 'legacy'] as const) {
         const labelCenter = label.y + label.height / 2
         for (const bars of await row.locator('[data-node-ping-bars]').all()) {
           const box = (await bars.boundingBox())!
+          expect(box.height).toBe(9)
           expect(Math.abs(box.y + box.height / 2 - labelCenter)).toBeLessThan(1)
         }
       }
@@ -124,6 +143,25 @@ for (const source of ['metric', 'legacy'] as const) {
       await page.clock.fastForward(61_000)
       await expect(rows.nth(0).locator('[title="平均延迟"]')).toHaveText('88 ms')
     }
+    // The backend keeps returning historical samples, even after monitoring stops.
+    assignmentPhase = 'disabled'
+    await page.clock.fastForward(61_000)
+    await expect(rows).toHaveCount(2)
+    await expect(card.locator('[data-ping-task-id="30"]')).toHaveCount(0)
+    await expect(fourLineCard.locator('[data-ping-task-id="30"]')).toHaveCount(1)
+    taskLookupFails = true
+    await page.clock.fastForward(61_000)
+    await expect(rows).toHaveCount(2)
+    taskLookupFails = false
+    assignmentPhase = 'deleted'
+    await page.clock.fastForward(61_000)
+    await expect(rows).toHaveCount(0)
+    assignmentPhase = 'empty'
+    await page.clock.fastForward(61_000)
+    await expect(fourLineCard.locator('[data-ping-task-id]')).toHaveCount(0)
+    assignmentPhase = 'restored'
+    await page.clock.fastForward(61_000)
+    await expect(rows).toHaveCount(3)
     await rows.nth(0).focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog', { name: '主控-洛杉矶 延迟 / 丢包' })).toBeVisible()

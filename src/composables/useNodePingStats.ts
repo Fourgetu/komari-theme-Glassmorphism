@@ -369,7 +369,8 @@ async function loadSharedPingRecords(entry: SharedPingRecordsEntry, hours: numbe
     try {
       const [metricState, tasks] = await Promise.all([
         nodeUuid ? loadPingMetricRecords(nodeUuid, hours, maxCount).catch(() => null) : null,
-        loadPublicPingTasks().catch(() => [] as PingTaskInfo[]),
+        // A failed lookup is not an authoritative empty task list.
+        loadPublicPingTasks().catch(() => entry.data.value?.tasks),
       ])
       if (entry.subscribers === 0)
         return
@@ -726,7 +727,17 @@ export function useNodePingStats(
       ...(state.metricStats ?? []).map(stat => normalizeTaskId(stat.task_id)),
       ...metadata.filter(task => task.clients?.includes(nodeUuid)).map(task => task.id),
     ])
-    return orderPingTasksByBackend([...ids].filter(Number.isFinite).map((id) => {
+    const activeIds = [...ids].filter((id) => {
+      if (!Number.isFinite(id))
+        return false
+      if (state.tasks === undefined)
+        return true
+      const task = metadata.find(task => task.id === id)
+      // History may outlive a deleted task or a node being removed from clients.
+      // Older backends omit clients; only then retain the history-based fallback.
+      return !!task && (task.clients === undefined || !!task.clients?.includes(nodeUuid))
+    })
+    return orderPingTasksByBackend(activeIds.map((id) => {
       const taskRecords = records.filter(record => record.task_id === id)
       const metricStats = state.metricStats?.filter(stat => normalizeTaskId(stat.task_id) === id)
       const lossPoints = state.metricLossPoints?.filter(point => point.task_id === id)
