@@ -53,6 +53,14 @@ const metricDefinitionsCache = new SharedCache<MetricDefinition[]>({
   cleanupInterval: CACHE_CONFIG.cleanup.interval,
 })
 
+// Adapted from thinkemm's public Ping task cache: metadata changes slowly.
+const publicPingTasksCache = new SharedCache<PingTaskInfo[]>({
+  maxSize: 1,
+  // Refresh assignment changes before the next 60-second node-history refresh.
+  ttl: CACHE_CONFIG.promise.ttl,
+  cleanupInterval: CACHE_CONFIG.cleanup.interval,
+})
+
 export function getMetricDefinitionsRequestKey(): string {
   return 'metrics:definitions'
 }
@@ -142,16 +150,15 @@ export async function loadPingMetricStats(params: PingMetricStatsParams): Promis
   )
 }
 
-// Expire before the next 60-second node refresh so assignment changes are reloaded.
-const publicPingTasksCache = new SharedCache<PingTaskInfo[]>({ maxSize: 1, ttl: 30_000 })
-
 export async function loadPublicPingTasks(): Promise<PingTaskInfo[]> {
-  const cached = publicPingTasksCache.get('tasks')
+  const key = getPublicPingTasksRequestKey()
+  const cached = publicPingTasksCache.get(key)
   if (cached)
     return cached
-  return requestManager.run(
-    getPublicPingTasksRequestKey(),
-    async () => publicPingTasksCache.set('tasks', await getSharedRpc().getPublicPingTasks()),
+  const tasks = await requestManager.run(
+    key,
+    async () => getSharedRpc().getPublicPingTasks(),
     { shouldRetry: shouldRetryMetricRequest },
   )
+  return publicPingTasksCache.set(key, tasks)
 }

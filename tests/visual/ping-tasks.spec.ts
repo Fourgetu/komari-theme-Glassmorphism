@@ -13,9 +13,10 @@ for (const source of ['metric', 'legacy'] as const) {
       { id: 50, name: '额外线路', interval: 60, loss: 0 },
     ]
     let refreshed = false
+    let otherLatency = 170
     let assignmentPhase: 'initial' | 'disabled' | 'deleted' | 'empty' | 'restored' = 'initial'
     let taskLookupFails = false
-    const latency = (id: number) => id === 30 ? (refreshed ? 88 : 166) : 170
+    const latency = (id: number) => id === 30 ? (refreshed ? 88 : 166) : otherLatency
     const lost = (id: number, index: number) => id === 20 || (id === 30 && index === 59)
     const time = (index: number) => new Date(Date.parse('2026-07-25T12:00:00Z') - (59 - index) * 60_000).toISOString()
     await page.route('**/rpc2', async (route) => {
@@ -150,7 +151,10 @@ for (const source of ['metric', 'legacy'] as const) {
     await expect(card.locator('[data-ping-task-id="30"]')).toHaveCount(0)
     await expect(fourLineCard.locator('[data-ping-task-id="30"]')).toHaveCount(1)
     taskLookupFails = true
+    otherLatency = 171
     await page.clock.fastForward(61_000)
+    // Wait for the failed-catalog refresh to finish before advancing another minute.
+    await expect(rows.nth(0).locator('[title="平均延迟"]')).toHaveText('171 ms')
     await expect(rows).toHaveCount(2)
     taskLookupFails = false
     assignmentPhase = 'deleted'

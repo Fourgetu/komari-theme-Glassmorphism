@@ -12,7 +12,85 @@
 
 ## 当前任务
 
-- 状态：in-progress，本地修复与验证完成，正在发布 v3.3.5
+- 状态：done，towersip 三网展示与设置移植已发布 v3.4.1（2026-10-12）
+- 范围：M4 下游共享列宽 / 轻量行高 / 状态配色 / 历史浮窗；M5 独立样式开关、任务选择与按服务器编辑；M6 默认 / 三网 / 手机 / 保存权限回归。保持 compact 的实际宽度，不强制改成 comfortable；修复 Ping 统计浮窗对比度。
+- 来源：towersip a41270e460ee003e33f25091e8f3b3a950675662；保留主线请求缓存、断线、实时更新和手机轻点 / 滑动边界。按服务器设置适配为首页弹窗，保留两个公开路由；保存通过服务层验证管理员并合并最新主题设置。
+- 计划：移植视觉与设置 -> lint / build / 浏览器回归及截图 -> 更新来源与交接 -> Git 阶段存档。
+- 验证：lint / vue-tsc / build / diff --check 通过；完整 Playwright 42/42（55.6 秒）。实测 compact 曲线卡片与默认宽度相同、增加 24px 高度；覆盖三网方柱 / 曲线、空选择总览、实时更新 / 缺测、手机滚动、全局及节点 ID 保存、保留隐藏 / 未编辑节点与最新无关设置、204 成功响应、会话失效禁止保存。Ping 浮窗标签在亮 / 暗色通过 >=4.5:1 实际配色检查。截图位于 test-results/three-net-_.png 与 ping-tooltip-_.png；未声称真机 Safari 测试。
+- 存档：7c0419c 三网展示 / 对比度；f37641d 全局 / 节点编辑器与保存服务 / 致谢；0b1d9b7 版本与发布记录，已推送 main。
+- 发布证据：v3.4.1 tag 指向 0b1d9b75508f68a5501c443b4eaae405acc7e334；Code Quality 38247509073、Release On Version Bump 38247509052 成功。公开 Release 的 komari-theme-Glassmorphism-build-0b1d9b7.zip 为 7,619,734 bytes / 775 entries，GitHub digest 与下载 SHA-256 均为 bf2ceb4afce12d2bdfb615221e4dcff4bf23bc15649a719c972ee41184836e75；已核对 manifest 3.4.1、顶层布局、许可、compact 默认和两个三网开关默认关闭。
+- M6 远端回归修复：Visual Regression 38247508936 的 4 个失败由测试仅支持旧 vue-echarts ref 结构导致。通过公开 nightly.link 获取失败产物，SHA-256 与 GitHub artifact digest 一致；对实际下载的发布包复现，再兼容 8.0.2 的解包图表实例。发布包完整回归 42/42（57.7 秒）及 lint 已通过，不修改运行时代码或版本；测试修复提交 4ab659f 已推送，Visual Regression 38249323286、Code Quality 38249323330、Release On Version Bump 38249323142 全部成功。gh auth status 被自动审批拒绝，未读取凭据或判断 token 过期，使用正常 Git 与公开 API 完成发布核验。
+
+- 状态：done，继续吸收优化并发布 v3.4.0（2026-10-12）
+- 用户授权：补充值得融合的优化 / 修复、统一测试、推送 GitHub 并发布新版本；沿用分阶段 Git 存档与来源致谢。
+- 范围：M3 地理地址 / 坐标校验与异步失效，M4 WebGL 地图回退 / 触屏浮窗，M5 可选分组计数与保留期内长范围，M6 回归、来源、版本与发布证据。A4 默认关闭、compact 默认及公共路由契约继续保留。
+- 计划：核对源代码增量 -> 移植 / 改写与聚焦验证 -> 更新致谢 / 3.4.0 -> lint / build / 完整适用回归 -> 推送 main -> 核对 Actions / tag / Release / 下载包 SHA-256 与包内配置。
+- GitHub：origin/main 已刷新，仍为 e0aedb0；gh auth status 被自动审批策略拒绝（never 无法审批），不判断 token 过期，不读取凭据。使用正常 Git 推送触发已有 release workflow，公开 REST API 验证结果。
+- 第二阶段实现：WebGL 能力检测 / 初始化及上下文丢失回退平铺地图；公网 IP 字面量与 IPv4-mapped 校验、IPv6 地理回退、权限与异步代次保护；手机 Tooltip 手势区分；可选分组计数；按后端保留期显示 7 / 15 / 30 天 Ping 范围。来源 pwremilk、3560912451zz-stack、casiuna、zfloong 已写入 README、融合记录与 THIRD-PARTY-NOTICES。
+- 新增验证：fork-followup 13/13、三网与图例 / Issue #59 聚焦 24/24；随后完整视觉矩阵 37/37（49.4 秒）；lint、vue-tsc、build、diff --check 已通过。包为 3.4.0，773 entries，SHA-256 AA9A8DF26475B60B277B54726706D70EB6A99F5FBC925F1ECE6869F73686CF4C。
+- 发布证据：提交 328d71b18ec9df8dcc8c499dace2bbc9db9d7d7c 已推送 main；Code Quality run 38238148317 成功；Release On Version Bump run 38238148334 成功，Release 3.4.0 已公开发布并指向该提交，资产 komari-theme-Glassmorphism-build-328d71b.zip 7,612,048 bytes，GitHub digest / 下载 SHA-256 1d32a368b0f5db9db1460402db37ce0bcd8646b0b8459c77ec0ec7372cb4297b。Visual Regression run 38238148469 在 Linux runner 失败，公开页面未提供日志且匿名 artifact 下载要求认证；本地同一套 37/37 已通过，不能将远端视觉检查标为成功。
+
+- 状态：done，A4 可选三网曲线、性能 / 手机优化、致谢及主题包完成（2026-10-12）
+- 用户要求：三网小曲线做成可开启设置，默认保持原展示；性能与外观按收益融合；制作过程分阶段 Git 存档；致谢写作者链接及吸收代码。
+- 里程碑：M5 可选三网曲线、M2 请求缓存 / 后台刷新、M4 手机布局、安全区及兼容性、M3 图表文本转义、M6 验证与来源致谢。
+- 计划：保存已验证 UI 修复 -> 服务缓存与生命周期 -> 默认关闭的三网任务曲线与精确绑定 -> 手机适配 / 图表显示正确性 -> 致谢、验证、最终提交与主题包。
+- Git：工作分支 `codex/optional-three-net-sparklines`，仅提交本任务文件；保留现有 5 张预览图删除、AICACHE 历史修改、output/tmp，不推送或发布。
+- 实现：A4 默认关闭；全局 / UUID 任务 ID 绑定、自动运营商选择、最近一小时 20 个时段曲线、手机轻点 / 滑动区分、键盘选点；逐任务曲线复用既有历史请求，缺测断线、实时状态持续更新。公共目录缓存 5 分钟、共享可见刷新、离线 / 后台暂停与恢复；保持 HomeView KeepAlive 失活时释放订阅。
+- 其他优化：Header / Footer / BackTop / AppDialog 安全区，手机长标题与详情操作条布局；Ping 展示 EWMA 不补空值，重复任务名按 ID 区分，Ping / GPU / 通用指标浮窗的外部名称 HTML 转义。图例与浮窗修复仍有效。
+- 存档：`b90769f` UI 修复与审查；`ecd3fc4` 缓存 / 调度；`da42c8e` A4 与图表正确性；`1b0cbf7` 手机布局 / 包内许可；最后另存 README / 融合记录 / 本任务交接。包对应最后源码提交 1b0cbf7，后续只有文档提交。
+- 来源致谢：README 表格列 towersip / thinkemm / VoyagerProbe 的作者和项目链接、吸收内容；`docs/fork-integration-2026-10-12.md` 固定来源完整 SHA、主线取舍。`public/THIRD-PARTY-NOTICES.txt` 将原 MIT 版权与许可完整带入 dist / ZIP。
+- 验证：最终 `bun run lint` / `bun run build` / `git diff --check` 通过；聚焦 Playwright 13/13（23 秒），涵盖默认无额外目录请求、ID 绑定、实时刷新、缺测断线、实际手机滚动不误触、键盘操作、缓存复用、后台暂停恢复、页面切换、重复名称 / HTML 转义、图例实际布局、Issue #59 遮挡回归。手机交互与窄屏布局验证为 Chromium，未声称已在真机 Safari 验证。
+- 最终包：`komari-theme-Glassmorphism-build-1b0cbf7.zip`，3.3.8，7,600,938 bytes / 773 entries，SHA-256 `61a2ceabc2e403c477e65d527c4be28821acef4a07770f171133436c5f49bfb0`。核对顶层仅 manifest / preview / dist，preview 与 docs/preview.png 一致、全部 dist 内容一致、许可存在、A4 默认 false / 卡片默认 compact；版本未改。
+- 可核对截图：`test-results/three-net-desktop.png` / `three-net-mobile.png`，以及 chart-legends-_/ ping-tooltip-_。其他候选保留审查报告，未盲目合并 fork 全树、后端插件、个人 API 或 SW。
+
+- 状态：done，详情页负载图表图例与对齐修复（2026-10-12）
+- 目标：按截图补 CPU / 负载图例，统一所有负载图的图例标记、字体、底部基线与标题图标尺寸，并覆盖移动端。
+- 里程碑：M4 UI/UX + M6 聚焦浏览器验证；不改变数据采样、请求或业务指标。
+- 初步根因：CPU / 进程无图例、绘图区 bottom 为 32，其他图为 52；内存 / 磁盘图例为 10×8 / 10px，网络等为 12×12 / 11px；标题副标题可能改变卡片内高度。
+- 实现：共享 `METRIC_CHART_GRID` / `METRIC_CHART_LEGEND`，固定 10×10 圆角图例、11px 字号与 52px 底部绘图区留白；CPU / 负载和进程补图例；所有指标标题高度 40px，图标框 32px / SVG 18px。统一为单行可滚动图例并注册 LegendScrollComponent，长 GPU / Ping 名称不因换行破坏对齐。
+- 视觉核对追加修复：MetricSeriesChartCard 的 Canvas 颜色原来使用无法解析的 CSS var，暗色时坐标发黑且图例文字随曲线色；抽出纯主题色 helper，与负载图共享实际 rgba 颜色。
+- 验证：`bun run lint`、`bun run build`、`git diff --check` 通过；图表布局用例 3/3 通过，覆盖默认桌面 6 图、完整桌面及手机 12 图，检查实际绘制图例边界 / 同排基线 / 图标尺寸 / 图例文字色 / 点击切换 CPU / 页面无横向溢出；Issue #59 回归仍 3/3 通过。
+- 产物：默认六图截图 `test-results/chart-legends-default-desktop.png`，完整截图 `test-results/chart-legends-light-desktop.png` / `chart-legends-dark-mobile.png`；本地包仍为 `komari-theme-Glassmorphism-build-e0aedb0.zip`，版本未改。
+
+- 状态：done，候选审查完成，等待用户选择融合范围（2026-10-12）
+- 目标：按用户最新要求，先整理首页三网卡片、手机浏览器布局及性能等有价值的优化，提供来源、建议和风险，等待选择后再融合。
+- 里程碑：按候选分别归类 M2 性能、M3 安全、M4 UI/UX、M5 功能及 M6 验证；每项保留来源 SHA 和取舍。
+- 计划：建立仓库清单 -> 比较独有提交 / 源码和当前实现 -> 审查许可证与兼容性 -> 输出编号候选、建议及来源 -> 等待用户选择 -> 另行移植和验证。
+- 进度：已检索 53 个关联 fork 及 6 个名称匹配的独立仓库（其中 1 个为原仓库，共 58 个衍生候选）；抓取默认分支至 fork-audit 临时引用。按最新要求已撤回本次试接的 fork 源码，保留 Issue #59 修复和原有本地改动。
+- 完成：额外追溯已更名的 Transit，共 59 个审查快照；58 个同名 / fork 候选中 29 个无本地主线以外提交。MIT 许可证均已读取；所有来源 HEAD SHA 固定并记录。
+- 交付：`docs/fork-optimization-review-2026-10-12.md`，A1–A7 首页卡片、M1–M7 手机、P1–P4 性能、Q1–Q5 正确性 / 安全、F1–F6 功能；逐项有地址、增量、建议及风险，附 59 个仓库来源表。原仓库三种卡片图保存于 `docs/fork-review-20261012/`。
+- 推荐：A2 + F1；基础优化先选 M1 / M2 / M3 / M5 / M6 / P1 / Q1 / Q2，以及 F3 的窄屏轴标签避让。P2 / P3 按节点规模分阶段，估算 / 后端插件 / Worker 等另行选择。
+- 下一步：按用户选择移植；fork 功能均未合入。源码仅保留两项明确要求的本地 UI 修复，没有推送、版本递增或发布。
+- 约束：保留已完成的 Issue #59 修复和现有本地改动，遵循现有服务 / 请求 / 缓存 / 权限分层和主题包契约。
+
+- 状态：done，Issue #59 本地修复及浏览器验证完成
+- 目标：修复首页 Ping 弹窗中任务信息提示被遮罩和弹窗盖住的问题。
+- 里程碑：M4 UI/UX；修复共享 Tooltip 层级，保留 reka-ui 的定位、Portal 与碰撞避让。
+- 已确认：Issue 截图对应任务信息图标；Tooltip Portal 挂到 body 后层级为 50，低于 AppDialog 遮罩 100 / 内容 101。图表提示不是本次截图中的问题。
+- 实现：`TooltipContent.vue` 默认层级由 `z-50` 改为 `z-110`，使 body Portal 中的提示高于 AppDialog；继续保留现有自动定位、碰撞避让和动画。
+- 回归：`tests/visual/visual.spec.ts` 新增 3 组场景（亮色桌面、暗色桌面、暗色移动触控），覆盖任务统计、平滑峰值说明、弹窗关闭清理和公开详情页；通过视口边界和提示四个采样点的 `elementFromPoint` 检查实际遮挡，而非只检查 DOM 可见性。
+- 验证：旧代码的亮色桌面回归在遮挡断言处实际失败；修复后 `bun x playwright test --grep 'ping dialog tooltips' --timeout 30000` 为 3/3 通过（9.5 秒）。`bun run lint`、`bun run build` 和 `git diff --check` 通过；构建只有既有 VueUse PURE 注释和 globe chunk 体积警告。
+- 交付：本地包 `komari-theme-Glassmorphism-build-e0aedb0.zip`；修复前后截图保存在 `test-results/ping-tooltip-*.png`。未提交、推送、改版本或发布，Issue #59 仍打开。
+- 工作区：原有 AICACHE 内容、5 张历史预览图删除及 output/tmp 目录均保留，不纳入本次源码修复。
+
+- 状态：in-progress，Issue #56 暗色模式原生下拉弹层修复
+- 目标：将详情页节点切换器和财务详情中的 6 个原生 `<select>` 替换为主题可控的 reka-ui Select，核对自动发布流程，推送修复并关闭 Issue #56。
+- 里程碑：M4 UI/UX 兼容性修复 + M6 发布验证；不修改 Komari API 或业务计算。
+- 范围：新增共享主题 Select 组件，保留现有值更新与节点导航行为；远端已有 v3.3.7，本次发布版本递增为 v3.3.8。
+- 进度：已完成源码迁移、类型检查、lint、build；已快进到远端最新 main，提交 `e0aedb0` 推送成功，README 与 manifest 已更新到 v3.3.8，Actions/Release 已公开核对成功。Issue #56 尚未关闭：GitHub 浏览器会话未登录，页面已停在登录入口，待登录后回复并关闭。
+
+- 状态：done，Issue #48 已修复、发布并回复关闭
+- 目标：修复 `earthRenderer=tiled` 时首页总览卡片配置被固定卡片覆盖的问题，并让 GitHub Actions 自动执行 lint/build。
+- 里程碑：M4 UI/UX 兼容性修复 + M6 CI/DX；不改变地图渲染器、卡片 schema 或 Komari 接口契约。
+- 已确认缺陷：`NodeGeneralCards.vue` 在平铺地图可见时用 `tiledDefaultCardKeys` 替换 `appStore.generalCardOrder`；隐藏地球后该条件失效，现象与 Issue #48 完全一致。
+- 计划：所有布局统一消费 `generalCardOrder`；补平铺自定义卡片顺序回归；新增 PR/main 自动 lint/build 工作流；发布 v3.3.6 后以 Actions、Release 资产和 Issue 回复为最终证据。
+- 本地验证约束：按用户要求不在本机执行 lint/build，交由 GitHub Actions；本机仅做静态差异、YAML/JSON 与 `git diff --check` 检查。
+- 推送：提交 `b353afb` 已推送 `main`，正在等待 Code Quality、Visual Regression 与 Release On Version Bump 三条 GitHub Actions 结果。
+- 自动验证：Code Quality run `31800244707`、Visual Regression run `31800244708`、Release On Version Bump run `31800244724` 均成功；lint/build 只在 GitHub Actions 执行，未在本机运行。
+- 发布：tag / Release `v3.3.6` 指向 `b353afb37e030ab6c0c66b5a3e4546bd91ec5cd1`；资产 `komari-theme-Glassmorphism-build-b353afb.zip` 为 7,587,372 bytes，GitHub digest 与下载后 SHA-256 均为 `FD19C0D55E2D0C3A6744A3936E393F3A8C9E8B19D58836A7D2D9752476345557`。
+- 包验证：771 个 entries，包内版本 3.3.6，顶层契约保持 `komari-theme.json`、`preview.png`、`dist/`；Issue #48 已附修复、Actions 与 Release 链接后按 completed 关闭。
+
+- 状态：done，v3.3.5 已发布
 - 目标：修复详情页延迟任务卡片、图例和主页 Ping 指标线与 Komari 后台任务排序不一致的问题。
 - 里程碑：M4 UI/UX 兼容性修复，不修改后端任务权重或接口契约。
 - 已确认缺陷：后端 `GetAllPingTasks()` 明确按 `weight ASC, id ASC` 返回；主页重新计算该规则，详情页新版指标路径却按 `getPingMetricStats` 的无保证数组顺序重建任务，可能与后台错位。
@@ -21,6 +99,8 @@
 - 验证：`bun run type-check`、涉及文件 ESLint、`bun run lint`、`bun run build`、`git diff --check` 均通过；生成 `komari-theme-Glassmorphism-build-e212925.zip`，顶层仍为 `komari-theme.json`、`preview.png`、`dist/`。
 - 浏览器限制：托管 Chromium 可执行文件未安装；系统 Chrome 能启动唯一用例但在 Windows 驱动生命周期中停住直至 120 秒外层超时，没有返回断言结果。内置浏览器可加载本地预览，但不能复用 RPC mock，且本机没有 Komari 后端，因此未把该页面作为数据回归证据。
 - 发布目标：`komari-theme.json` 与 README 同步至 v3.3.5；提交只包含 Ping 排序实现、回归夹具、版本和发布文档，排除工作区原有预览图删除与本地目录。
+- 发布完成：提交 `e9a7238fea260299f5404f9be4749aa19360f48b` 已推送 `main`；Release On Version Bump run `31458840152` 与 Visual Regression run `31458840173` 均成功，tag / Release `v3.3.5` 指向该提交。
+- 线上资产：`komari-theme-Glassmorphism-build-e9a7238.zip`，7,593,611 bytes；GitHub digest 与下载后 SHA-256 均为 `FF9127EE7EBD87EFEB9DD4AD58B875DA53D05CCC88C6F95181AC13392ED20A98`，包内版本 3.3.5、771 个 entries，顶层契约完整。此最终交接状态只保留在本地，避免纯文档推送再次触发工作流。
 
 - 状态：done，v3.3.4 已发布
 - 目标：节点卡片剩余 5 天内标红、6–10 天标黄；审计并修复详情页 4 小时 / 1 天历史视图 CPU 空白或异常显示。
@@ -628,3 +708,52 @@
 - Root cause: task IDs were derived from historical samples without checking current task clients. Verified official Komari public task endpoint exposes clients; default_on only applies to newly added clients.
 - Implemented: authoritative metadata filters removed/unassigned tasks, empty list hides all, missing metadata retains historical compatibility, transient failures retain prior assignments. Metadata cache expires before the next node refresh. Bars increase from 6px to 9px within the same 96px four-row panel.
 - Validation: lint, type-check/build and all 17 browser regressions passed. Metric and legacy fixtures retain old history while disabling, deleting, failing metadata lookup, clearing and restoring assignments; other nodes stay unaffected. Bar height is 9px, labels remain aligned and all task counts retain the 96px panel. Desktop/light and mobile/dark screenshots visually inspected. Next: publish and verify v3.3.11.
+
+## 2026-10-14 issue 61 / 60 (M4)
+
+- issue 61 ping 延迟曲线波动幅度不协调：根因是 `PingChart.vue` 与 `MetricSeriesChartCard.vue` 的 `yAxis` 未固定量程，ECharts 自动缩放把 1ms 与 50ms 波动都拉满整幅图。新增 `src/utils/pingChartAxisScale.ts`，按数据自身量级计算稳定基线：跨度取 `max(实际跨度, 10ms, 基线值×20%)`，补出的余量平分两侧使小幅波动居中，再对齐 nice step；1ms 波动约占 8% 高度、50ms 波动约占 57%，比例差异可辨。
+- 同时按 issue 反馈把延迟曲线调圆润：ping 弹窗图 `smooth` 由 `cutPeak ? 0.6 : 0.1` 改为 `cutPeak ? 0.5 : 0.35`，并加 `smoothMonotone: 'x'` 钳制过冲；`MetricSeriesChartCard` 仅对 `milliseconds` 系列启用 `smooth: 0.35` + `smoothMonotone: 'x'`，其他指标保持 `smooth: false` 不受影响。
+- issue 60 地球 IP 位置：新增 `src/utils/ipGeoProviders.ts` 与 `ipGeoProviderIds` 主题设置项（richtext），默认 `ip.sb / ipinfo.io / ipwho.is / ipapi.co`，可自行删减或调整优先级。语义区分明确：未配置沿用默认链；显式留空（空数组）时 `useNodeGeoClusters` 跳过整轮在线查询，地球只按后台 region 定位，与节点卡片国旗一致；写成非法字符则回落到默认链而非静默关闭。`ipGeoHelper.setIpGeoProviderOrder()` 保留原有轮询起始、失败退避与 localStorage 缓存行为。
+- 未采纳新增 tags 隐藏开关：该 issue 的 tags 部分用户本次未要求，按范围控制仅做 IP 库选项。
+- 验证：`bun run lint` 与 `bun run build` 均通过。
+
+## 2026-10-14 issue 60 follow-up: tags switch and editable IP lookup URLs
+
+- Re-read issue 60 after the reporter added comments with screenshots. Their detail confirms the original reading rather than changing scope: Komari backend tags cannot be hidden from the theme, and their card showed India (ip-api.com in backend) while the globe plotted elsewhere because the theme queries its own IP databases. No change to the approach.
+- Frontend tags switch: new `nodeTagsVisible` theme setting, default false. It gates custom tags on NodeCard, NodeList and InstanceDetail uniformly so the frontend stays clean while the Komari backend node editor still shows and maintains tags. The pre-existing `nodeListCustomTagsVisible` list-only switch is now superseded inside NodeList by the unified switch; its manifest entry is kept for backward compatibility.
+- IP lookup is now a free-form editable URL list rather than a fixed provider whitelist. New `ipGeoProviderUrls` richtext setting, one URL template per line with `{ip}` placeholder. The four built-in services keep their dedicated response parsers (matched by exact URL), and any other address falls back to a generic parser accepting latitude/longitude, lat/lon/lng, or `loc: "lat,lng"` plus optional city/country_code/org/asn. This lets the owner point the theme at a self-hosted geo API without a theme release.
+- Semantics unchanged from the first pass: unset falls back to the built-in chain, explicitly blank disables online lookup so the globe uses the backend region only, and fully-invalid input falls back to the defaults rather than silently disabling geo lookup.
+- Not addressed: no self-hosted geo endpoint exists in this repo, so the shipped default is still the four public services. If the owner has a private endpoint, it only needs to be pasted into the setting.
+- Validation: `bun run lint` and `bun run build` both pass.
+
+## 2026-10-14 v3.4.2 release prep (M4, issues 60 and 61)
+
+- Sparkline path was the missing piece for issue 61. The reported "新版" is the三网新版样式 card sparkline, not the detail chart. `src/utils/sparklinePath.ts` had the same auto-scaling domain problem plus a `linearPath` built from straight `L` segments with no smoothing at all, which produced the reported sharp spikes.
+- `robustDomain` now follows the same rule as the detail-page latency charts: span = max(actual span, 8ms, magnitude x 20%) with the padding split evenly so small wobbles sit mid-chart. Measured at a 100ms baseline, a 1ms wobble occupies 5% of the height versus 100% for a 50ms wobble.
+- Curve is now a horizontal-anchor cubic Bezier (Catmull-Rom to Bezier). Anchor tangents are pinned horizontal, so the curve provably cannot overshoot between samples or exceed adjacent sample values. Gap preservation and the single-point horizontal stub are unchanged.
+- Verified the shipped zip rather than trusting the build: manifest inside the archive carries `nodeTagsVisible` default false and `ipGeoProviderUrls` with the four built-in endpoints, and the bundled chunks contain the runtime logic (`nodeTagsVisible` in NodeCard/NodeList/InstanceDetail, `ipGeoProviderUrls` in NodeGeneralCards/useNodeGeoClusters/useNodeGeoLookup, `smoothMonotone` in PingChart/LoadChart/echarts).
+- Version bumped to 3.4.2 to trigger the release-on-version-bump workflow.
+
+## 2026-10-14 v3.4.2 README update (M6)
+
+- README bumped to v3.4.2 with a new feature section covering both fixes: the latency axis calibration and the horizontal-anchor Bezier sparkline smoothing for issue 61, and the shared geo lookup plus editable data source list and the nodeTagsVisible switch for issue 60.
+- Theme settings table now lists the two new keys so admins can find them: 地球 IP 查询地址 under 首页布局, 前台显示节点标签 under 快捷控制与列表.
+- Added a matching v3.4.2 entry at the top of the changelog section.
+- Release state at this point: v3.4.2 published as commit 69878cb, asset SHA-256 DFAFAF3F8D24E5D9E52BF71DB2BA7C44FA74E9AB87E2EF767721A9F760B4CB8D, verified by re-downloading the asset and checking manifest version plus bundled chunk contents. All three workflows succeeded and issues 60 and 61 were closed.
+
+## 2026-10-14 README deduplication (M6)
+
+- README had the same version history twice: per-version sections at lines 51-293 and a second "更新日志" changelog at lines 560-769. Together roughly 450 of 813 lines, about 60% of the file, were duplicate release notes.
+- Kept full detail for the three most recent versions (v3.4.2, v3.4.1, v3.4.0) since those describe current behavior, and compressed v3.3.8 through v3.1.0 into a single "历史版本速览" list pointing at GitHub Releases and AICACHE.md for full history.
+- Verified nothing was lost: all 20 non-version functional sections are present and unchanged, all 15 key links survive (including Komari PR 604/602 and komari-web PR 82, which I initially dropped and had to restore), code fences still pair evenly, and section separators are intact.
+- Chose a bullet list over a table for the history because prettier stretches table columns to the longest cell, which pushed the table to 200+ characters per line.
+- Result: 813 lines down to 432, a 47% reduction. lint passes.
+
+- Published v3.3.11 as the latest stable release at commit d1e8d11463ad1ff9f7aee14f3f3344f8afbdccc3. Cloud Code Quality run 39121032141 succeeded. Anonymous download of the 7,597,446-byte theme ZIP matched the local build and GitHub SHA-256: 48a3a542e7508633816692d17091ccbb67ecc5f9ec121571ed573ca93418af9b. Manifest/package layout and release tag verified. Final verification notes remain local.
+
+## 2026-10-18 upstream v3.4.2 integration (M4/M5/M6)
+
+- Implemented: merge upstream main fa48ccd5d6698803a698c1427d2f51cb720eff4b, including v3.4.0–v3.4.2. Preserve default four-row 96px panels, 9px bars, current node assignment filtering and the Fourgetu repository installation URL. Integrate opt-in upstream three-network views and settings, shared visible refresh, chart/mobile/geolocation fixes. Downstream release v3.4.3.
+- Optional three-network task IDs now also respect authoritative current node membership. Retain the 30-second public task cache so assignment changes are picked up at the next visible 60-second refresh; transient failures retain the previous catalog.
+- Validation: lint, type-check and production build passed. All 45 browser regressions passed, including metric/legacy assignment lifecycle, optional curves with stale live samples, task settings, background refresh pause/resume, map fallback, charts and desktop/mobile tooltips. Tests use current row selectors and wait for completed refreshes; tooltip fixtures pin touch capability to avoid Windows touch hardware changing desktop behavior.
+- Next: commit the merge, rebuild at its final SHA, push, run cloud Code Quality and verify the published v3.4.3 ZIP and latest-release metadata. The pre-merge local release-note stash is retained as a backup; its notes are already incorporated above.

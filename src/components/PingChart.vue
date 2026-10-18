@@ -10,13 +10,16 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useTouchTooltipTrigger } from '@/composables/useTouchTooltipTrigger'
 import { PING_RECORD_MAX_COUNT } from '@/constants/load'
 import { loadPingRecordsWithTasks } from '@/services/history.service'
 import { loadPingMetricStats, loadPublicPingTasks, queryMetrics } from '@/services/metrics.service'
 import { useAppStore } from '@/stores/app'
 import { ACCESSIBLE_LINE_TYPES, getChartSeriesPalette } from '@/utils/chartPalette'
 import { isPingMetric, normalizeMetricSeriesList, orderPingTasksByBackend, PING_LATENCY_METRIC, pingTaskId, pingTaskName } from '@/utils/metricSeries'
-import { cutPeakValues, interpolateNullsLinear } from '@/utils/recordHelper'
+import { resolvePingAxisScale } from '@/utils/pingChartAxisScale'
+import { escapePingTooltip, pingChartTaskLabels } from '@/utils/pingChartPresentation'
+import { smoothPingChartDisplayRows } from '@/utils/pingChartSmoothing'
 import '@/utils/echarts' // 共享 ECharts 配置
 
 const props = defineProps<{
@@ -59,6 +62,9 @@ const presetViews = [
   { label: '6 小时', hours: 6 },
   { label: '12 小时', hours: 12 },
   { label: '1 天', hours: 24 },
+  { label: '7 天', hours: 168 },
+  { label: '15 天', hours: 360 },
+  { label: '30 天', hours: 720 },
 ]
 const CUSTOM_VIEW_LABEL = '自定义'
 const DEFAULT_CUSTOM_RANGE_HOURS = 24
@@ -159,6 +165,10 @@ const cutPeak = ref(false)
 const isTouchTooltipMode = ref(false)
 const activeTaskTooltipId = ref<number | null>(null)
 const smoothInfoTooltipOpen = ref(false)
+const touchTooltip = useTouchTooltipTrigger(isTouchTooltipMode, () => {
+  activeTaskTooltipId.value = null
+  smoothInfoTooltipOpen.value = false
+})
 
 const chartMargin = { top: 30, right: 24, bottom: 52, left: 56 }
 let coarsePointerMediaQuery: MediaQueryList | null = null
@@ -176,6 +186,8 @@ function syncTouchTooltipMode() {
 }
 
 function setTaskTooltipOpen(taskId: number, open: boolean) {
+  if (isTouchTooltipMode.value)
+    return
   activeTaskTooltipId.value = open ? taskId : activeTaskTooltipId.value === taskId ? null : activeTaskTooltipId.value
 }
 
@@ -477,15 +489,7 @@ const chartData = computed(() => {
     return []
 
   if (cutPeak.value) {
-    data = cutPeakValues(data, selectedKeys)
-  }
-
-  if (selectedKeys.length > 0 && data.length > 0) {
-    data = interpolateNullsLinear(data, selectedKeys, {
-      maxGapMultiplier: 6,
-      minCapMs: 2 * 60_000,
-      maxCapMs: 30 * 60_000,
-    })
+    data = smoothPingChartDisplayRows(data, selectedTaskIds.value)
   }
 
   return data
@@ -550,6 +554,8 @@ const selectedTasks = computed(() => {
   return tasks.value.filter(t => selectedTaskIds.value.includes(t.id))
 })
 
+const taskLabels = computed(() => pingChartTaskLabels(tasks.value))
+
 // 切换任务选中状态
 function toggleTask(taskId: number) {
   if (selectedTaskIds.value.includes(taskId)) {
@@ -605,6 +611,9 @@ const pingChartOption = computed(() => {
   const data = chartData.value
   const hours = selectedHours.value
 
+  // 按数据自身量级固定 Y 轴，避免自动缩放把小波动也拉满整幅图。
+  const axisScale = resolvePingAxisScale(data, taskList.map(task => task.id))
+
   // 构建 series，确保颜色与卡片一致
   const series = taskList.map((task, index) => {
     const color = getTaskColor(task.id)
@@ -612,10 +621,12 @@ const pingChartOption = computed(() => {
       ? (ACCESSIBLE_LINE_TYPES[index % ACCESSIBLE_LINE_TYPES.length] ?? 'solid')
       : 'solid'
     return {
-      name: task.name,
+      name: taskLabels.value.get(task.id),
       type: 'line' as const,
       data: data.map(d => d[task.id] as number | null ?? null),
-      smooth: cutPeak.value ? 0.6 : 0.1,
+      // 平滑曲线可能过冲出尖刺，钳制到 x 单调以保证圆润且不越过相邻采样点。
+      smooth: cutPeak.value ? 0.5 : 0.35,
+      smoothMonotone: 'x' as const,
       showSymbol: false,
       connectNulls: false,
       lineStyle: { width: 1.5, color, cap: 'round' as const, type: lineType },
@@ -661,10 +672,10 @@ const pingChartOption = computed(() => {
         for (const item of sortedParams) {
           if (item.value !== null && item.value !== undefined) {
             // 通过任务名找到对应的任务ID，再获取颜色
-            const task = tasks.value.find(t => t.name === item.seriesName)
+            const task = tasks.value.find(t => taskLabels.value.get(t.id) === item.seriesName)
             const color = task ? colorMap.get(task.id) || chartColors[0] : chartColors[0]
             const colorDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:8px;flex-shrink:0"></span>`
-            html += `<div style="display:flex;align-items:center">${colorDot}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.seriesName}</span><span style="margin-left:auto;font-weight:600;margin-left:16px;font-variant-numeric:tabular-nums">${Math.round(item.value)} ms</span></div>`
+            html += `<div style="display:flex;align-items:center">${colorDot}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapePingTooltip(item.seriesName)}</span><span style="margin-left:auto;font-weight:600;margin-left:16px;font-variant-numeric:tabular-nums">${Math.round(item.value)} ms</span></div>`
           }
         }
         html += '</div>'
@@ -679,13 +690,14 @@ const pingChartOption = computed(() => {
       itemGap: 16,
       icon: 'roundRect',
       textStyle: { fontSize: 11, color: chartThemeColors.value.textSecondary },
-      data: taskList.map(t => t.name),
+      data: taskList.map(t => taskLabels.value.get(t.id)),
     },
     grid: chartMargin,
     xAxis: {
       type: 'category',
       data: data.map(d => formatTime(d.time as string, showDateInAxis.value)),
       axisLabel: {
+        hideOverlap: true,
         fontSize: 11,
         color: chartThemeColors.value.textSecondary,
         margin: 12,
@@ -700,6 +712,8 @@ const pingChartOption = computed(() => {
     yAxis: {
       type: 'value',
       name: '延迟 (ms)',
+      min: axisScale?.min,
+      max: axisScale?.max,
       nameTextStyle: { color: chartThemeColors.value.textSecondary },
       axisLabel: { fontSize: 11, color: chartThemeColors.value.textSecondary, formatter: '{value}' },
       axisLine: { show: false },
@@ -718,6 +732,7 @@ const pingChartOption = computed(() => {
 // ==================== 生命周期 ====================
 
 watch(selectedView, () => {
+  touchTooltip.reset()
   selectedTaskIds.value = []
   if (isCustomRange.value)
     ensureDefaultCustomRange()
@@ -837,7 +852,7 @@ onBeforeUnmount(() => {
             v-for="task in latestValues" :key="task.id"
             :data-ping-task-id="task.id"
             class="p-2 rounded-md bg-background/50 hover:bg-background hover:shadow-[0_0_0_2px] hover:shadow-primary/10 flex gap-3 cursor-pointer select-none transition-all items-center"
-            :class="[!selectedTaskIds.includes(task.id) && 'opacity-30']"
+            :class="[!selectedTaskIds.includes(task.id) && 'ring-1 ring-inset ring-border/80']"
             :onmouseover="(e: MouseEvent) => ((e.currentTarget as HTMLElement).style.borderColor = task.color)"
             :onmouseout="(e: MouseEvent) => ((e.currentTarget as HTMLElement).style.borderColor = '')"
             @click="toggleTask(task.id)"
@@ -847,64 +862,70 @@ onBeforeUnmount(() => {
                 <div class="flex gap-2 items-center">
                   <div class="rounded h-4 w-1" :style="{ backgroundColor: task.color }" />
                   <span class="text-sm font-semibold truncate">{{ task.name }}</span>
+                  <span v-if="!selectedTaskIds.includes(task.id)" class="shrink-0 text-[10px] text-muted-foreground">未显示</span>
                   <div class="flex-1" />
                   <Tooltip
                     :open="isTouchTooltipMode ? activeTaskTooltipId === task.id : undefined"
                     @update:open="(open) => setTaskTooltipOpen(task.id, open)"
                   >
                     <TooltipTrigger as-child>
-                      <Button variant="ghost" size="icon-xs" class="text-slate-500" @click.stop="toggleTaskTooltip(task.id)">
+                      <Button
+                        data-ping-tooltip-trigger variant="ghost" size="icon-xs" class="text-muted-foreground"
+                        @pointerdown="touchTooltip.pointerDown" @pointermove="touchTooltip.pointerMove" @pointercancel="touchTooltip.cancel"
+                        @pointerup="touchTooltip.pointerUp($event, () => toggleTaskTooltip(task.id))"
+                        @click="touchTooltip.click($event, () => toggleTaskTooltip(task.id))"
+                      >
                         <Icon icon="carbon:information" :width="14" :height="14" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent class="!rounded p-3">
                       <div class="text-xs gap-x-4 gap-y-1.5 grid grid-cols-4">
                         <template v-if="task.min !== undefined">
-                          <span class="text-muted-foreground">最小</span>
+                          <span class="text-primary-foreground/80">最小</span>
                           <span class="font-medium">{{ Math.round(task.min) }} ms</span>
                         </template>
                         <template v-if="task.max !== undefined">
-                          <span class="text-muted-foreground">最大</span>
+                          <span class="text-primary-foreground/80">最大</span>
                           <span class="font-medium">{{ Math.round(task.max) }} ms</span>
                         </template>
                         <template v-if="task.avg !== undefined">
-                          <span class="text-muted-foreground">平均</span>
+                          <span class="text-primary-foreground/80">平均</span>
                           <span class="font-medium">{{ Math.round(task.avg) }} ms</span>
                         </template>
                         <template v-if="task.latest !== undefined">
-                          <span class="text-muted-foreground">最新</span>
+                          <span class="text-primary-foreground/80">最新</span>
                           <span class="font-medium">{{ Math.round(task.latest) }} ms</span>
                         </template>
                         <template v-if="task.p50 !== undefined">
-                          <span class="text-muted-foreground">P50</span>
+                          <span class="text-primary-foreground/80">P50</span>
                           <span class="font-medium">{{ Math.round(task.p50) }} ms</span>
                         </template>
                         <template v-if="task.p99 !== undefined">
-                          <span class="text-muted-foreground">P99</span>
+                          <span class="text-primary-foreground/80">P99</span>
                           <span class="font-medium">{{ Math.round(task.p99) }} ms</span>
                         </template>
                         <template v-if="task.p99_p50_ratio !== undefined">
-                          <span class="text-muted-foreground">波动率</span>
+                          <span class="text-primary-foreground/80">波动率</span>
                           <span class="font-medium">{{ task.p99_p50_ratio.toFixed(2) }}</span>
                         </template>
                         <template v-if="task.interval !== undefined">
-                          <span class="text-muted-foreground">间隔</span>
+                          <span class="text-primary-foreground/80">间隔</span>
                           <span class="font-medium">{{ task.interval }}s</span>
                         </template>
                         <template v-if="task.type">
-                          <span class="text-muted-foreground">类型</span>
+                          <span class="text-primary-foreground/80">类型</span>
                           <span class="font-medium">{{ task.type.toUpperCase() }}</span>
                         </template>
                         <template v-if="task.stddev !== undefined">
-                          <span class="text-muted-foreground">标准差</span>
+                          <span class="text-primary-foreground/80">标准差</span>
                           <span class="font-medium">{{ task.stddev.toFixed(1) }}</span>
                         </template>
                         <template v-if="task.total !== undefined">
-                          <span class="text-muted-foreground">总数</span>
+                          <span class="text-primary-foreground/80">总数</span>
                           <span class="font-medium">{{ task.total }}</span>
                         </template>
                         <template v-if="task.valid !== undefined">
-                          <span class="text-muted-foreground">有效</span>
+                          <span class="text-primary-foreground/80">有效</span>
                           <span class="font-medium">{{ task.valid }}</span>
                         </template>
                       </div>
@@ -939,15 +960,20 @@ onBeforeUnmount(() => {
               </Button>
               <Tooltip
                 :open="isTouchTooltipMode ? smoothInfoTooltipOpen : undefined"
-                @update:open="(open) => smoothInfoTooltipOpen = open"
+                @update:open="(open) => { if (!isTouchTooltipMode) smoothInfoTooltipOpen = open }"
               >
                 <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon-xs" class="text-slate-500" @click.stop="toggleSmoothInfoTooltip">
+                  <Button
+                    data-ping-tooltip-trigger variant="ghost" size="icon-xs" class="text-muted-foreground"
+                    @pointerdown="touchTooltip.pointerDown" @pointermove="touchTooltip.pointerMove" @pointercancel="touchTooltip.cancel"
+                    @pointerup="touchTooltip.pointerUp($event, toggleSmoothInfoTooltip)"
+                    @click="touchTooltip.click($event, toggleSmoothInfoTooltip)"
+                  >
                     <Icon icon="carbon:information" :width="14" :height="14" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <span>使用 EWMA 算法平滑数据并过滤突变值</span>
+                  <span>使用 EWMA 算法平滑显示，保留缺失时段；统计和历史原值不变</span>
                 </TooltipContent>
               </Tooltip>
             </div>
