@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import VisitorInfo from '@/components/VisitorInfo.vue'
 import { useVisitorAudit } from '@/composables/useVisitorAudit'
 import { useAppStore } from '@/stores/app'
 
@@ -18,6 +17,7 @@ const isScrolled = inject<ReturnType<typeof ref<boolean>>>('isScrolled', ref(fal
 const siteFavicon = ref('/favicon.ico')
 const pingSettingsOpen = ref(false)
 const ThemePingSettings = defineAsyncComponent(() => import('@/components/ThemePingSettings.vue'))
+const VisitorInfo = defineAsyncComponent(() => import('@/components/VisitorInfo.vue'))
 
 const actionButtons = computed(() => {
   const themeTitleMap = {
@@ -34,7 +34,7 @@ const actionButtons = computed(() => {
     dark: 'icon-park-outline:moon',
   } as const
 
-  const buttons: Array<{ title: string, icon: string, action: string, pressed?: boolean }> = []
+  const buttons: Array<{ title: string, icon: string, action: string, pressed?: boolean, href?: string }> = []
 
   if (router.currentRoute.value.name === 'home' && appStore.homeToolsEnabled) {
     buttons.push({
@@ -64,6 +64,7 @@ const actionButtons = computed(() => {
       title: '后台管理',
       icon: 'icon-park-outline:setting',
       action: 'jumpToSetting',
+      href: '/admin',
     })
   }
   return buttons
@@ -92,7 +93,6 @@ function handleButtonClick(action: string) {
         path: router.currentRoute.value.path,
         route: String(router.currentRoute.value.name ?? ''),
       })
-      location.href = '/admin'
       break
   }
 }
@@ -124,12 +124,15 @@ const sitename = computed(() => appStore.publicSettings?.sitename || 'Komari Mon
           <Tooltip v-for="button in actionButtons" :key="button.action">
             <TooltipTrigger as-child>
               <Button
+                :as="button.href ? 'a' : 'button'"
+                :href="button.href"
                 variant="ghost"
                 size="icon-sm"
                 :aria-label="button.title"
                 :aria-pressed="button.pressed"
                 :class="button.pressed && 'bg-background/70 text-selection'"
                 @click="handleButtonClick(button.action)"
+                @auxclick="button.href && $event.button === 1 && handleButtonClick(button.action)"
               >
                 <Icon :icon="button.icon" :width="18" :height="18" />
               </Button>

@@ -22,6 +22,9 @@ const TEXT_TONES: Record<string, string> = {
 }
 const { items } = useThreeNetPing(() => props.node, props.stats, () => props.enabled)
 const rows = computed(() => {
+  const summaryCurve = props.stats.sparklineHistory.value.length
+    ? props.stats.sparklineHistory.value
+    : props.stats.history.value
   const source = items.value.length
     ? items.value
     : [{
@@ -30,14 +33,15 @@ const rows = computed(() => {
         label: '延迟',
         stats: {
           history: props.stats.history.value,
+          sparklineHistory: summaryCurve,
         },
-        values: props.stats.history.value.map(point => point.latency),
+        sparklineHistory: summaryCurve,
+        values: summaryCurve.map(point => point.latency),
         latency: props.stats.hasData.value ? `${Math.round(props.stats.avgLatency.value)} ms` : props.stats.loading.value ? '加载中' : '—',
         loss: props.stats.hasData.value ? `${props.stats.avgLoss.value.toFixed(1)}%` : '—',
         latencyValue: props.stats.hasData.value ? props.stats.avgLatency.value : null,
         lossValue: props.stats.hasData.value ? props.stats.avgLoss.value : null,
         failed: false,
-        live: false,
       }]
   return source.map((item) => {
     const latencyBar = item.failed ? 'bg-signal-5' : item.latencyValue === null ? 'bg-muted-foreground/40' : (getLatencyToneClass(item.latencyValue).split(' ')[0] ?? 'bg-signal-1')
@@ -51,7 +55,7 @@ const inspected = computed(() => {
   if (!selection)
     return null
   const item = rows.value.find(item => String(item.id) === selection.rowKey)
-  const point = item?.stats.history[selection.index]
+  const point = item?.sparklineHistory[selection.index]
   return point && item ? { item, point } : null
 })
 watch(() => props.node.uuid, clear)
@@ -82,7 +86,7 @@ function inspectKeyboard(event: KeyboardEvent, id: number | string, count: numbe
         <button type="button" class="min-w-0 truncate text-left text-muted-foreground" :title="`${item.name}，打开完整图表`" :aria-label="`${item.name} ${item.latency}`" @click="clear(); emit('open')">
           {{ item.label }}
         </button>
-        <button type="button" class="text-right font-medium tabular-nums" :class="item.latencyToneClass" :title="item.live ? '最近一次探测' : '历史平均延迟'" @click="clear(); emit('open')">
+        <button type="button" class="text-right font-medium tabular-nums" :class="item.latencyToneClass" title="最近一小时窗口平均延迟" @click="clear(); emit('open')">
           {{ item.latency }}
         </button>
         <button
@@ -100,12 +104,17 @@ function inspectKeyboard(event: KeyboardEvent, id: number | string, count: numbe
             <span class="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" :style="{ left: `${sparklineMarkerPercent(inspect.index, item.values.length)}%` }" />
             <span v-if="inspected" data-three-net-history role="status" class="ping-history-tooltip pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 w-max max-w-52 -translate-x-1/2 rounded bg-foreground p-1.5 text-center text-[10px] leading-snug text-background shadow-lg">
               <span class="block">{{ inspected.item.name }} · {{ formatDateTime(inspected.point.time, 'HH:mm:ss') }}</span>
-              <span class="block">延迟 {{ inspected.point.latency === null ? '无有效样本' : `${Math.round(inspected.point.latency)} ms` }}</span>
+              <span class="block">
+                延迟 {{ inspected.point.latency === null ? '无有效样本' : `${Math.round(inspected.point.latency)} ms` }}
+                <template v-if="inspected.point.maxLatency != null && inspected.point.latency != null && Math.round(inspected.point.maxLatency) > Math.round(inspected.point.latency)">
+                  （峰值 {{ Math.round(inspected.point.maxLatency) }} ms）
+                </template>
+              </span>
               <span>丢包 {{ inspected.point.loss === null ? '无样本' : `${inspected.point.loss.toFixed(1)}%` }}</span>
             </span>
           </template>
         </button>
-        <button type="button" class="ping-loss-cell grid min-w-[3.75rem] grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-0.5 whitespace-nowrap font-medium tabular-nums" :title="`${item.name} 丢包率`" @click="clear(); emit('open')">
+        <button type="button" class="ping-loss-cell grid min-w-[3.75rem] grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-0.5 whitespace-nowrap font-medium tabular-nums" :title="`${item.name} 最近一小时窗口丢包率`" @click="clear(); emit('open')">
           <span class="text-muted-foreground">丢包</span>
           <span class="text-right" :class="item.lossToneClass">{{ item.loss }}</span>
         </button>
@@ -113,7 +122,7 @@ function inspectKeyboard(event: KeyboardEvent, id: number | string, count: numbe
     </template>
     <template v-else>
       <div v-for="item in rows" :key="item.id" :data-three-net-task="item.id === 'summary' ? undefined : item.id" class="grid grid-cols-2 gap-1.5">
-        <button v-for="metric in (['latency', 'loss'] as const)" :key="metric" type="button" class="group/panel flex min-w-0 flex-col rounded-lg bg-slate-500/5" :class="[app.nodeCardSize === 'mini' ? 'p-1 gap-1 h-7' : 'p-2 gap-1.5', app.nodeCardSize === 'large' ? 'h-14' : app.nodeCardSize === 'comfortable' ? 'h-12' : app.nodeCardSize === 'mini' ? 'h-7' : 'h-11']" @click="emit('open')">
+        <button v-for="metric in (['latency', 'loss'] as const)" :key="metric" type="button" class="group/panel flex min-w-0 flex-col rounded-lg bg-slate-500/5" :title="metric === 'latency' ? '最近一小时窗口平均延迟' : '最近一小时窗口丢包率'" :class="[app.nodeCardSize === 'mini' ? 'p-1 gap-1 h-7' : 'p-2 gap-1.5', app.nodeCardSize === 'large' ? 'h-14' : app.nodeCardSize === 'comfortable' ? 'h-12' : app.nodeCardSize === 'mini' ? 'h-7' : 'h-11']" @click="emit('open')">
           <span class="flex w-full justify-between text-[11px] leading-none"><span class="min-w-0 truncate text-muted-foreground">{{ metric === 'latency' ? item.label : '丢包' }}</span><span class="font-medium tabular-nums">{{ item[metric] }}</span></span>
           <span :data-node-ping-bars="item.id === 'summary' ? metric : `task-${item.id}-${metric}`" class="grid min-h-0 w-full flex-1 gap-px" :style="{ gridTemplateColumns: `repeat(${item.stats.history.length || 20}, minmax(0, 1fr))` }">
             <DataTooltip v-for="(point, index) in item.stats.history.length ? item.stats.history : Array.from({ length: 20 }, () => ({ time: '', latency: null, loss: null }))" :key="index" :content="`${point.time ? formatDateTime(point.time, 'HH:mm:ss') : ''}\n${point[metric] === null ? '无采样数据' : metric === 'latency' ? `${Math.round(point.latency!)} ms` : `${point.loss!.toFixed(1)}%`}`" placement="top" class="h-full w-full">
@@ -196,10 +205,21 @@ function inspectKeyboard(event: KeyboardEvent, id: number | string, count: numbe
   color: var(--signal-4);
 }
 
-/* Override the site's glass surface rule: history tooltips need an opaque surface. */
+/* 毛玻璃风格历史点提示 */
 .ping-history-tooltip {
-  background: var(--color-foreground) !important;
-  color: var(--color-background) !important;
+  background-color: var(--glass-light-card-hover, rgb(248 250 252 / 0.92)) !important;
+  color: var(--glass-light-text, #0f172a) !important;
+  border: 1px solid var(--glass-light-border, rgb(226 232 240 / 0.85)) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.16) !important;
+}
+
+:global(.dark) .ping-history-tooltip {
+  background-color: var(--glass-dark-card-hover, rgb(15 23 42 / 0.92)) !important;
+  color: var(--glass-dark-text, #f8fafc) !important;
+  border: 1px solid var(--glass-dark-border, rgb(255 255 255 / 0.18)) !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.48) !important;
 }
 
 @media (pointer: coarse), (max-width: 420px) {
